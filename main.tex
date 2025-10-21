@@ -25,8 +25,9 @@
       at ([xshift=0.75in,yshift=-0.25in]current page.north west) {Date:\hspace{3cm}};
     % Page No Label (top right)
     \node[anchor=north east, font=\large] 
-      at ([xshift=-1.25in,yshift=-0.25in]current page.north east) {Page No:\hspace{2.5cm}};
-  \end{tikzpicture}% % <-- pushes text down
+      at ([xshift=-1.25in,yshift=-0.25in]current page.north east) 
+      {Page No: \arabic{page}};
+  \end{tikzpicture}%
 }
 \AddToShipoutPicture{\PageBorder}
 
@@ -474,13 +475,10 @@ INSERT INTO subjects (subjectid, categoryid, subjectcode, subjectname) VALUES
 \subsection*{2. Display the list of faculties who have more than 5 year tenure period.}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT * FROM faculty f,staff s WHERE f.staffid = s.staffid 
-and (f.tenured - s.joiningdate)/365 > 5;
+SELECT FACULTY.STAFFID, TITLE, STATUS, TENURED 
+FROM FACULTY, STAFF 
+WHERE FACULTY.TENURED - STAFF.JOININGDATE > 5 AND FACULTY.STAFFID = STAFF.STAFFID;
 \end{Verbatim}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{cycle2/2.2.1.png}
-\end{figure}
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{cycle2/2.2.2.png}
@@ -489,7 +487,7 @@ and (f.tenured - s.joiningdate)/365 > 5;
 \subsection*{3. Calculate the remaining tenure period from the current date.}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT *,(tenured - CURRENT_DATE)/365 as "Remaining Years" FROM faculty;
+SELECT *, (FACULTY.TENURED - CURRENT_DATE) / 365 AS REMAINING_YEARS FROM FACULTY;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -499,12 +497,8 @@ SELECT *,(tenured - CURRENT_DATE)/365 as "Remaining Years" FROM faculty;
 \subsection*{4. Display the list of staff who have salary greater than 10000 and less than 50000.}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT * FROM staff WHERE salary > 10000 and salary < 50000;
+SELECT * FROM STAFF WHERE STAFF.SALARY > 10000 AND STAFF.SALARY < 50000;
 \end{Verbatim}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{cycle2/2.4.1.png}
-\end{figure}
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{cycle2/2.4.2.png}
@@ -513,7 +507,7 @@ SELECT * FROM staff WHERE salary > 10000 and salary < 50000;
 \subsection*{5. Count the no: of positions in the staff relation.}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT COUNT(DISTINCT position) FROM staff;
+SELECT COUNT(DISTINCT(POSITION)) FROM STAFF;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -523,7 +517,7 @@ SELECT COUNT(DISTINCT position) FROM staff;
 \subsection*{6. Count the no: of staff from a particular area code.}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT COUNT(*) FROM staff WHERE stfareacode = 217;
+SELECT * FROM STAFF WHERE STAFF.STFAREACODE=617;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -539,7 +533,10 @@ Query executed and output obtained successfully.
 \subsection*{1. Display the count of teachers teaching either two or three different subjects}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT staffid,COUNT(subjectid) FROM faculty_subjects 
+SELECT STAFFID,COUNT(SUBJECTID) 
+FROM FACULTY_SUBJECTS 
+GROUP BY STAFFID 
+HAVING COUNT(SUBJECTID)=2 OR COUNT(SUBJECTID)=3;
 GROUP BY staffid HAVING COUNT(subjectid) IN (2,3);
 \end{Verbatim}
 \begin{figure}[H]
@@ -550,9 +547,18 @@ GROUP BY staffid HAVING COUNT(subjectid) IN (2,3);
 \subsection*{2. Display the maximum of average salary from Staff table based on their positions}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT MAX(Average) AS "MAXIMUM SALARY" FROM 
-(SELECT AVG(Salary) as Average FROM STAFF GROUP BY position) 
-AS "MAXIMUM SALARY";
+SELECT * FROM (SELECT TITLE, AVG(STAFF.SALARY) 
+FROM STAFF NATURAL JOIN FACULTY GROUP BY TITLE) AS STAFFPOSITIONS 
+WHERE AVG=
+(
+  SELECT MAX(AVG) 
+  FROM 
+  (
+    SELECT TITLE,AVG(STAFF.SALARY) 
+    FROM STAFF NATURAL JOIN FACULTY 
+    GROUP BY TITLE
+  ) AS STAFFPOSITIONS
+);
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -562,8 +568,14 @@ AS "MAXIMUM SALARY";
 \subsection*{3. Display the minimum grade of students for each subject from each class}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT classid,MAX(grade) AS "Min Grade" FROM student_schedules 
-GROUP BY classid ORDER BY classid;
+SELECT * 
+FROM STUDENTS NATURAL JOIN STUDENT_SCHEDULES 
+WHERE (CLASSID, GRADE) IN 
+(
+  SELECT CLASSID, MAX(GRADE) 
+  FROM STUDENT_SCHEDULES 
+  GROUP BY CLASSID
+);
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -573,7 +585,7 @@ GROUP BY classid ORDER BY classid;
 \subsection*{4. Display subject name which contains character 'a'}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT subjectname AS Subject FROM subjects WHERE subjectname LIKE '%a%';
+SELECT SUBJECTNAME FROM SUBJECTS WHERE SUBJECTNAME LIKE '%A%';
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -583,8 +595,7 @@ SELECT subjectname AS Subject FROM subjects WHERE subjectname LIKE '%a%';
 \subsection*{5. Display the name of students having mobile no starting with '95'}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT studphonenumber AS "Phone Number" FROM students 
-WHERE studphonenumber LIKE '95%';
+SELECT * FROM STUDENTS WHERE STUDPHONENUMBER::TEXT LIKE '95%';
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -594,8 +605,17 @@ WHERE studphonenumber LIKE '95%';
 \subsection*{6. Retrieve Class ID and maximum duration available in Classes where maximum duration is less than 45 minutes}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT classid AS "Class ID",MAX(duration) FROM classes 
-GROUP BY classid ORDER BY classid;
+SELECT * 
+FROM CLASSES WHERE DURATION=
+(
+  SELECT MAX(DURATION) 
+  FROM 
+  (
+    SELECT * 
+    FROM CLASSES 
+    WHERE DURATION < 45
+  ) AS CLASSWITHLESSDURATION
+);
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -605,11 +625,10 @@ GROUP BY classid ORDER BY classid;
 \subsection*{7. Display the list of students based on Student ID in ascending order and Student Name in descending order, Group by Subject Name}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT st.studentid,st.studfirstname,st.studlastname,su.subjectname 
-FROM students st, student_schedules ss, classes cl,subjects su  
-WHERE st.studentid = ss.studentid AND ss.classid = cl.classid 
-AND cl.subjectid = su.subjectid GROUP BY st.studfirstname,
-st.studentid,su.subjectname ORDER BY st.studentid ASC;
+SELECT STUDENTID, STUDFIRSTNAME, SUBJECTNAME 
+FROM STUDENTS NATURAL JOIN CLASSES NATURAL JOIN STUDENT_SCHEDULES NATURAL JOIN SUBJECTS 
+GROUP BY SUBJECTNAME, STUDFIRSTNAME, STUDENTID 
+ORDER BY STUDENTID ASC;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -619,9 +638,12 @@ st.studentid,su.subjectname ORDER BY st.studentid ASC;
 \subsection*{8. Display position and average salary of staff belonging to state "Kerala" or "Tamil Nadu" where salary is more than 10000 and average salary is less than 25000}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT position,AVG(salary) FROM staff WHERE salary > 10000 
-AND stfstate IN ('Kerala','Tamil Nadu') GROUP BY position 
-HAVING AVG(salary) < 25000;
+SELECT POSITION, AVG(SALARY)
+FROM STAFF
+WHERE (STFSTATE = 'Kerala' OR STFSTATE = 'Tamil Nadu')
+  AND SALARY > 10000
+GROUP BY POSITION
+HAVING AVG(SALARY) < 25000;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -637,7 +659,7 @@ Query executed and output obtained successfully.
 \subsection*{1.a. Revoke insert privilege for a user on table Students and check whether you are able to insert a row in to the table}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-REVOKE INSERT ON students FROM s23b71;
+REVOKE INSERT ON STUDENTS FROM S23B70;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -647,7 +669,7 @@ REVOKE INSERT ON students FROM s23b71;
 \subsection*{1.b. Grant the permission to the user for inserting values in to students table and check whether insertion is possible or not}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-GRANT INSERT ON students TO s23b71;
+GRANT INSERT ON STUDENTS TO S23B70;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -657,16 +679,40 @@ GRANT INSERT ON students TO s23b71;
 \subsection*{2.a. Start a new transaction and insert a row into the Staff table. Commit the transaction and display the changes to the table}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-BEGIN TRANSACTION;
-INSERT INTO STAFF VALUES (6, 'Chris', 'White', '5 St', 'City5', 'ST', 
-10005, 127, 1115555, '2022-05-01', 35000, 'Lecturer');
+BEGIN;
+	INSERT INTO STAFF
+	(
+		STAFFID,
+		STFFIRSTNAME,
+		STFLASTNAME,
+		STFSTREETADDRESS,
+		STFCITY,
+		STFSTATE,
+		STFZIPCODE,
+		STFAREACODE,
+		STFPHONENUMBER,
+		JOININGDATE,
+		SALARY,
+		POSITION
+	) 
+	VALUES 
+	(
+		105,
+		'Sharon',
+		'P Shajan',
+		'Pulikkottil House',
+		'Thrissur',
+		'Kerala',
+		680542,
+		3,
+		963307,
+		'12-12-20025',
+		300000,
+		1
+	);
 COMMIT;
 SELECT * FROM STAFF;
 \end{Verbatim}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{cycle4/4.2.1.png}
-\end{figure}
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{cycle4/4.2.2.png}
@@ -675,17 +721,40 @@ SELECT * FROM STAFF;
 \subsection*{2.b. Start a new transaction and insert a row into the Staff table.Undo the transaction and display the changes to the table}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-BEGIN TRANSACTION;
-INSERT INTO STAFF VALUES (7, 'Anna', 'White', '5 St', 'City5', 'ST', 
-10005, 127, 1115555, '2022-05-01', 35000, 'Lecturer');
-SELECT * FROM STAFF;
+BEGIN;
+	INSERT INTO STAFF
+	(
+		STAFFID,
+		STFFIRSTNAME,
+		STFLASTNAME,
+		STFSTREETADDRESS,
+		STFCITY,
+		STFSTATE,
+		STFZIPCODE,
+		STFAREACODE,
+		STFPHONENUMBER,
+		JOININGDATE,
+		SALARY,
+		POSITION
+	) 
+	VALUES 
+	(
+		106,
+		'Sharon',
+		'P Shajan',
+		'Pulikkottil House',
+		'Thrissur',
+		'Kerala',
+		680542,
+		3,
+		963307,
+		'12-12-20025',
+		300000,
+		1
+	);
 ROLLBACK;
 SELECT * FROM STAFF;
 \end{Verbatim}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{cycle4/4.2.3.png}
-\end{figure}
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{cycle4/4.2.4.png}
@@ -694,9 +763,8 @@ SELECT * FROM STAFF;
 \subsection*{3. Display the staffid and title for Faculty along with staffid and position for Staff in a single table. Indicate the source of the row in the result by adding an additional column EMPLOYEE with possible values as 'F' (Faculties) and 'S' (Staff). Display all rows (Using UNION ALL)}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT staffid,title AS role, 'F' AS EMPLOYEE FROM faculty 
-UNION ALL 
-SELECT staffid,position AS role, 'S' AS EMPLOYEE FROM staff;
+SELECT STAFFID, TITLE, 'F' AS EMPLOYEE FROM FACULTY UNION ALL 
+SELECT STAFFID, POSITION, 'S' AS EMPLOYEE FROM STAFF;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -706,26 +774,25 @@ SELECT staffid,position AS role, 'S' AS EMPLOYEE FROM staff;
 \subsection*{4. Find the pass percentage of a particular subject (using grade)}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT classid,
+SELECT CLASSID,
 100.0 * COUNT
 (
-    CASE WHEN grade NOT IN ('F') THEN -5 END
+	CASE WHEN GRADE NOT IN ('F') THEN -5 END
 ) 
 / COUNT(*)
 AS PASSPERCENTAGE
-FROM student_schedules
-GROUP BY classid
-ORDER BY classid;
+FROM STUDENT_SCHEDULES
+GROUP BY CLASSID
+ORDER BY CLASSID
 \end{Verbatim}
 
 \subsection*{5. Display the number of students in each classroom on a particular building using JOINS}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT buildingcode,buildingname,classroomid,COUNT(studentid) 
-FROM classes NATURAL JOIN classrooms NATURAL JOIN buildings 
-NATURAL JOIN student_schedules 
-GROUP BY buildingcode,buildingname,classroomid 
-ORDER BY classroomid;
+SELECT BUILDINGCODE, CLASSID, COUNT(STUDENTID) AS STUDENT_COUNT
+FROM STUDENT_SCHEDULES NATURAL JOIN CLASSES NATURAL JOIN CLASSROOMS NATURAL JOIN BUILDINGS
+GROUP BY BUILDINGCODE, CLASSID
+HAVING CLASSID=CLASSID AND BUILDINGCODE=BUILDINGCODE;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -735,9 +802,14 @@ ORDER BY classroomid;
 \subsection*{6. Display the list of students and staff who have the same zip code}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT s1.studfirstname,s1.studlastname,s2.stffirstname,
-s2.stflastname,s1.studzipcode 
-FROM students s1 JOIN staff s2 ON s1.studzipcode = s2.stfzipcode;
+SELECT STUDENTID, STUDFIRSTNAME, STUDZIPCODE, 'STUDENT' AS "STAFF/STUDENT" 
+FROM STUDENTS
+WHERE STUDZIPCODE IN (SELECT STFZIPCODE FROM STAFF)
+UNION 
+SELECT STAFFID, STFFIRSTNAME, STFZIPCODE, 'STAFF' AS "STAFF/STUDENT" 
+FROM STAFF
+WHERE STFZIPCODE IN (SELECT STUDZIPCODE FROM STUDENTS)
+ORDER BY STUDZIPCODE
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -747,9 +819,9 @@ FROM students s1 JOIN staff s2 ON s1.studzipcode = s2.stfzipcode;
 \subsection*{7. Display the list of faculty who engage same subject (for any particular subject name)}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-SELECT stffirstname,stflastname,staffid,subjectname,subjectcode 
-FROM staff NATURAL JOIN faculty_subjects NATURAL JOIN subjects 
-WHERE subjectcode=101;
+SELECT STFFIRSTNAME, TITLE, SUBJECTNAME
+FROM STAFF NATURAL JOIN FACULTY NATURAL JOIN FACULTY_SUBJECTS NATURAL JOIN SUBJECTS
+GROUP BY SUBJECTNAME, STFFIRSTNAME, TITLE;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -765,21 +837,11 @@ Query executed and output obtained successfully.
 \subsection*{1. Create a view from faculty, staff and student relation to display faculty name, classid, subject name based on schedule given.}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
-CREATE VIEW faculty_schedule AS
-SELECT s.stffirstname, s.stflastname, fc.classid, 
-       sub.subjectname
-FROM staff s
-JOIN faculty f ON s.staffid = f.staffid
-JOIN faculty_classes fc ON f.staffid = fc.staffid
-JOIN classes c ON fc.classid = c.classid
-JOIN subjects sub ON c.subjectid = sub.subjectid;
-
-SELECT * FROM faculty_schedule;
+CREATE TEMP VIEW SUBJECT__CLASS_DETAILS AS
+SELECT STFFIRSTNAME, CLASSID, SUBJECTNAME
+FROM STAFF NATURAL JOIN CLASSES NATURAL JOIN SUBJECTS;
+SELECT * FROM SUBJECT__CLASS_DETAILS;
 \end{Verbatim}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{cycle5/5_1_1.png}
-\end{figure}
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{cycle5/5_1_2.png}
@@ -789,16 +851,11 @@ SELECT * FROM faculty_schedule;
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
 DO $$
-DECLARE
-    row_count INT;
-BEGIN
-    SELECT COUNT(*) INTO row_count FROM classrooms;
-    
-    ASSERT row_count >= 1, 'Classroom table must have at least 1 data';
-    
-    RAISE NOTICE 'Assertion passed: Classroom table has % row(s)', 
-                  row_count;
-END $$;
+	DECLARE CLASS_COUNT INTEGER;
+	BEGIN
+		SELECT COUNT(*) INTO CLASS_COUNT FROM CLASSROOMS;
+		ASSERT CLASS_COUNT > 0, 'NO DATA IN THE CLASSROOMS TABLE';
+END $$
 \end{Verbatim}
 \begin{figure}[H]
     \centering
@@ -811,35 +868,19 @@ END $$;
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
 DO $$
-DECLARE
-    staff_record RECORD;
-    start_date DATE := '2020-01-01';
-    end_date DATE := '2022-12-31';
-BEGIN
-    RAISE NOTICE 'Faculties hired between % and %:', 
-                  start_date, end_date;
-    RAISE NOTICE '--------------------------------------------';
-    
-    FOR staff_record IN 
-        SELECT s.staffid, s.stffirstname, s.stflastname, 
-               s.joiningdate, f.title
-        FROM staff s
-        JOIN faculty f ON s.staffid = f.staffid
-        WHERE s.joiningdate BETWEEN start_date AND end_date
-        ORDER BY s.joiningdate
-    LOOP
-        RAISE NOTICE 'ID: %, Name: % %, Title: %, Hired: %',
-            staff_record.staffid,
-            staff_record.stffirstname,
-            staff_record.stflastname,
-            staff_record.title,
-            staff_record.joiningdate;
-    END LOOP;
-END $$;
+	DECLARE FACULTY_RECORD RECORD;
+	BEGIN
+		RAISE NOTICE 'FACULTY LIST: ';
+		FOR FACULTY_RECORD IN 
+			SELECT STFFIRSTNAME, JOININGDATE FROM STAFF WHERE JOININGDATE BETWEEN '2016-01-01' AND '2026-01-01' ORDER BY JOININGDATE 
+			LOOP
+				RAISE NOTICE '% %', FACULTY_RECORD.STFFIRSTNAME, FACULTY_RECORD.JOININGDATE;
+			END LOOP;
+END $$
 \end{Verbatim}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{cycle5/5_3_a.png}
+    \includegraphics[width=\textwidth]{cycle5/5.3a.png}
 \end{figure}
 
 \subsubsection*{b. Using CASE statement, satisfy the following conditions accepting Staff ID as input:}
@@ -849,78 +890,71 @@ END $$;
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
 DO $$
-DECLARE
-    input_staffid INT := 5;
-    current_salary INT;
-    new_salary INT;
-    increment_msg TEXT;
-BEGIN
-    SELECT salary INTO current_salary 
-    FROM staff 
-    WHERE staffid = input_staffid;
-    
-    IF current_salary IS NULL THEN
-        RAISE NOTICE 'Staff ID % not found', input_staffid;
-        RETURN;
-    END IF;
-    
-    CASE
-        WHEN current_salary < 5000 THEN
-            new_salary := current_salary * 1.5;
-            increment_msg := '50% increment applied';
-        WHEN current_salary BETWEEN 5000 AND 10000 THEN
-            new_salary := current_salary * 1.1;
-            increment_msg := '10% increment applied';
-        WHEN current_salary > 10000 THEN
-            new_salary := current_salary;
-            increment_msg := 'No Increment';
-    END CASE;
-    
-    RAISE NOTICE 'Staff ID: %', input_staffid;
-    RAISE NOTICE 'Current Salary: %', current_salary;
-    RAISE NOTICE 'New Salary: %', new_salary;
-    RAISE NOTICE 'Status: %', increment_msg;
-END $$;
+	DECLARE
+		SID INTEGER := 103;
+		SALARY_OLD FLOAT;
+		SALARY_NEW FLOAT;
+	BEGIN
+		SELECT SALARY 
+		INTO SALARY_OLD 
+		FROM STAFF 
+		WHERE STAFFID = SID;
+
+		CASE
+			WHEN SALARY_OLD < 5000 THEN
+				SALARY_NEW := SALARY_OLD * 1.5;
+			WHEN SALARY_OLD BETWEEN 5000 AND 10000 THEN
+				SALARY_NEW := SALARY_OLD * 1.5;
+			WHEN SALARY_OLD > 10000 THEN	
+				SALARY_NEW := SALARY_OLD;
+				RAISE NOTICE 'NO INCREMENT';
+			ELSE
+				RAISE NOTICE 'INVAILD';
+		END CASE;
+
+		RAISE NOTICE '% % %', SID, SALARY_OLD, SALARY_NEW;
+
+		UPDATE STAFF
+		SET SALARY=SALARY_NEW
+		WHERE STAFFID=SID;
+		
+END $$
 \end{Verbatim}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{cycle5/5_3_b.png}
+    \includegraphics[width=\textwidth]{cycle5/5.3b.png}
 \end{figure}
 
 \subsubsection*{c. Read the Faculty table row by row using WHILE loop and display the last name of the faculty (Example: 'Last Name: Antony')}
 Query:
 \begin{Verbatim}[frame=single,framerule=1pt,fontfamily=courier,fontsize=\small]
 DO $$
-DECLARE
-    faculty_cursor CURSOR FOR 
-        SELECT s.stflastname 
-        FROM staff s 
-        JOIN faculty f ON s.staffid = f.staffid;
-    last_name VARCHAR(30);
-    row_count INT := 0;
-BEGIN
-    RAISE NOTICE 'Faculty Last Names:';
-    RAISE NOTICE '--------------------';
-    
-    OPEN faculty_cursor;
-    
-    LOOP
-        FETCH faculty_cursor INTO last_name;
-        EXIT WHEN NOT FOUND;
-        
-        row_count := row_count + 1;
-        RAISE NOTICE 'Last Name: %', last_name;
-    END LOOP;
-    
-    CLOSE faculty_cursor;
-    
-    RAISE NOTICE '--------------------';
-    RAISE NOTICE 'Total Faculty: %', row_count;
-END $$;
+	DECLARE
+		LAST_NAME VARCHAR;
+		C INTEGER;
+		i INTEGER := 0;
+	BEGIN
+		SELECT COUNT(*)
+		INTO C
+		FROM STAFF;
+		
+		WHILE i < C LOOP
+			SELECT STFLASTNAME 
+			INTO LAST_NAME 
+			FROM STAFF 
+			ORDER BY STAFFID 
+			OFFSET i 
+			LIMIT 1;
+
+			RAISE NOTICE 'Last Name: %', LAST_NAME;
+		        
+			i := i + 1;
+		END LOOP;
+END $$	
 \end{Verbatim}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{cycle5/5_3_c.png}
+    \includegraphics[width=\textwidth]{cycle5/5.3c.png}
 \end{figure}
 
 \subsection*{Result}
@@ -968,7 +1002,7 @@ SELECT * FROM student_schedules_backup;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{cycle6/6-1.png}
+    \includegraphics[width=\textwidth]{cycle6/6.1.png}
 \end{figure}
 
 \subsubsection*{2. Create a trigger on Students table in which it stops deletion and updation on Sundays and allows insertion only on Fridays}
@@ -1010,7 +1044,7 @@ EXECUTE FUNCTION restrict_student_operations();
 \end{Verbatim}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{cycle6/6-2.png}
+    \includegraphics[width=\textwidth]{cycle6/6.2.png}
 \end{figure}
 
 \newpage
@@ -1045,7 +1079,7 @@ SELECT * FROM staff WHERE staffid = 5;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{cycle6/6-3.png}
+    \includegraphics[width=\textwidth]{cycle6/6.3.png}
 \end{figure}
 
 \subsection*{Cursors:}
@@ -1093,7 +1127,7 @@ END $$;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{cycle6/6-4.png}
+    \includegraphics[width=\textwidth]{cycle6/6.4.png}
 \end{figure}
 
 \newpage
@@ -1147,7 +1181,7 @@ END $$;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{cycle6/6-5.png}
+    \includegraphics[width=\textwidth]{cycle6/6.5.png}
 \end{figure}
 
 \subsubsection*{3. Write a PL/SQL block to display Staff\_ID and salary of two highest paid staffs using cursors}
@@ -1179,7 +1213,7 @@ END $$;
 \end{Verbatim}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{cycle6/6-6.png}
+    \includegraphics[width=\textwidth]{cycle6/6.6.png}
 \end{figure}
 
 \subsection*{Result}
